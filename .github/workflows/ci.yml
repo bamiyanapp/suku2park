@@ -1,0 +1,28 @@
+name: CI
+run-name: >-
+  CI (${{ github.event_name == 'pull_request' && 'PR' || 'push-to-main' }})
+  ${{ github.event.head_commit.message || github.event.pull_request.title }}
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  ci:
+    name: "CI"
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.199.0
+    with:
+      self_ref: v2.199.0
+      packages: '[{"dir":"."}]'
+      enable_standards_check: true
+      # CI成功後にPRを自動マージする（既定値。明示して意図を残す）
+      enable_auto_merge: true
+    secrets: inherit
