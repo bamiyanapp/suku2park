@@ -12,16 +12,16 @@
     "dayjs": "^1.8.33",
     "next": "9.5.5",
     "node-fetch": "^3.0.0",
-    "react": "^16.12.0",
+    "react": "^19.0.0",
     "react-chartjs-2": "^2.10.0",
-    "react-dom": "^16.12.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/chart.js": "^2.9.24",
     "@types/node": "^26.0.0",
     "@types/node-fetch": "^2.5.7",
-    "@types/react": "^16.9.16",
-    "@types/react-dom": "^16.9.4",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "typescript": "7.0.2"
   },
   "license": "ISC"
