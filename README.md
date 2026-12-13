@@ -4,27 +4,22 @@
 
 ## 公開URL
 
-公開URLは、リポジトリの情報だけでは確定できていない（未確認）。以下は、分かっている事実である。
+公開先は、GitHub Pagesである。URLは、次のとおりである。
 
-- 元のWordPressサイトは、`https://suku2park.jp/`である。このリポジトリの`pages/`は、そのサイトのコピーである。
-- このリポジトリは、Vercelへデプロイされる。Vercelのプロジェクトは2つある。
-  - `suku2park-zi3p`
-  - `suku2park-cleu-kk8c`（ルートディレクトリが`pages`）
-- どちらのプロジェクトも、PRごとにプレビューURLを作る。PR画面のVercelのコメントから、開ける。
-- 本番（`main`・`release`）のURLは、GitHubの記録に残っていない。
+- `https://bamiyanapp.github.io/suku2park/`
 
-### 本番URLの確認方法（スマホ）
-
-1. スマホのブラウザで、Vercelを開く。
-2. プロジェクト`suku2park-zi3p`を選ぶ。
-3. 「Domains」に表示されたURLが、本番URLである。
-
-確認できたら、このREADMEのこの節へ、本番URLを書く。
+元のWordPressサイトは、`https://suku2park.jp/`である。このリポジトリの`pages/`は、そのコピーである。
 
 ## デプロイ
 
-- `main`へのpushで、`deploy_website_main.yml`が、Vercelへ本番デプロイする。
-- `release`へのpushで、`deploy_website_release.yaml`が、Vercelへ本番デプロイする。
+- `main`へ`pages/`の変更をpushすると、`deploy_pages.yml`が、GitHub Pagesへ公開する。
+- 手動で公開し直す場合は、GitHubの「Actions」から「deploy pages」を選び、「Run workflow」を押す。
+
+### 初回だけ必要な設定（スマホ）
+
+1. GitHubで、このリポジトリの「Settings」を開く。
+2. 「Pages」を開く。
+3. 「Build and deployment」の「Source」を、「GitHub Actions」にする。
 
 ## 開発
 
