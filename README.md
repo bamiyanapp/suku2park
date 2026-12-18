@@ -31,3 +31,7 @@ dev-standardsを取り込んでいる。CI成功後に、PRが自動マージさ
 - `dev-standards/` は開発共通基盤のsubmoduleである。このリポジトリ側では直接編集しない。
 - 変更はIssueに基づきPRで出す（`CLAUDE.md`参照）。`main`への直接pushはしない。
 - 公開内容の確認は、デプロイ後に公開URLで行う。リンク切れや表示崩れは、対象ページのURLを添えてIssueへ記録すること。
+
+## 隠れたUnicode文字の確認
+
+RenovateのDependency Dashboard（#24）で「Hidden Unicode characters」の警告が出ている。追跡ファイルとファイル名を調べるには、`npm run check:hidden-unicode` を実行する（`dev-standards/` submoduleとsymlink先は対象外）。2026-12-18の確認では、対象範囲に該当文字は無かったため、警告が続く場合はRenovateのログで対象ファイルを確認すること。
