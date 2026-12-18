@@ -49,7 +49,11 @@ test("formのactionとvideoのposterの内部リンクも取り出す", () => {
     '<form action="https://suku2park.jp/wp-comments-post.php">g</form>',
     "<video poster='../wp-content/poster.jpg'></video>",
   ].join("\n");
-  assert.deepEqual(extractInternalLinks(html), ["/companies-organizations/", "../wp-content/poster.jpg"]);
+  assert.deepEqual(extractInternalLinks(html), [
+    "/companies-organizations/",
+    "/wp-comments-post.php",
+    "../wp-content/poster.jpg",
+  ]);
 });
 
 test("CSSのurl()から内部リンクだけを取り出す", () => {
@@ -61,4 +65,20 @@ test("CSSのurl()から内部リンクだけを取り出す", () => {
     ".e { src: url(fonts/e.woff2); }",
   ].join("\n");
   assert.deepEqual(extractCssInternalLinks(css), ["../img/a.png", "../img/b c.png", "fonts/e.woff2"]);
+});
+
+test("自ドメインの絶対URLとmetaのcontentも内部リンクとして取り出す", () => {
+  const html = [
+    '<a href="https://suku2park.jp/events/">a</a>',
+    '<img src="https://suku2park.jp/wp-content/a.png">',
+    '<meta property="og:image" content="https://suku2park.jp/wp-content/og.png">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<a href="https://example.com/events/">b</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/events/", "/wp-content/a.png", "/wp-content/og.png"]);
+});
+
+test("CSSのurl()の自ドメイン絶対URLも取り出す", () => {
+  const css = '.a { background: url("https://suku2park.jp/wp-content/a.png"); }';
+  assert.deepEqual(extractCssInternalLinks(css), ["/wp-content/a.png"]);
 });

@@ -1,4 +1,5 @@
-// pages/ のHTMLとCSSにある内部リンク（href・src・action・poster・srcset、CSSのurl()）が、
+// pages/ のHTMLとCSSにある内部リンク（href・src・action・poster・srcset、CSSのurl()、
+// 自ドメインの絶対URL、metaのcontentにある自ドメインURL）が、
 // 実在するファイルを指しているか調べる。
 // WordPress書き出し時のUnicode正規化の違い（NFDとNFC）で、見た目は同じでも
 // ファイル名と一致せず404になるリンクがあったため、その再発を防ぐ。
@@ -6,23 +7,53 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/;
+const OWN_ORIGIN = "https://suku2park.jp";
+
+/**
+ * 書き出しに無く、リンク切れとして既知のもの。直すにはWordPress側の書き出し更新が要るため、
+ * ここに理由付きで置き、新しいリンク切れだけを失敗にする。書き出しを更新したら見直すこと。
+ */
+export const KNOWN_MISSING = new Set([
+  // metaのog:image等が指すが、書き出しにあるのは32・180・192px版だけ
+  "/wp-content/uploads/2023/03/cropped-ロゴ-270x270.png",
+  // トップページの装飾画像。書き出しにファイルが無い
+  "/wp-content/uploads/2023/03/top-balloon.png",
+  // コメント投稿先のWordPressのエンドポイント。静的書き出しには含まれない
+  "/wp-comments-post.php",
+  // フッターのサイトポリシーと、旧WordPressへのリンク。書き出しにページが無い
+  "/site-policy/",
+  "/wp",
+  // 記事のフィード。書き出しにそのディレクトリが無い
+  "/子どもに大人気！お菓子の公園🍭/feed/",
+]);
 
 /** HTMLから内部リンクだけを取り出す（単一引用符、srcset、formのaction、videoのposterも対象） */
 export function extractInternalLinks(html) {
   const links = [];
-  const add = (url) => {
-    if (EXTERNAL.test(url)) return;
+  const add = (url, { ownDomain = true } = {}) => {
+    // 自ドメインの絶対URLは、内部リンクとして実在を調べる
+    if (ownDomain && url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    else if (url === OWN_ORIGIN) url = "/";
+    else if (EXTERNAL.test(url)) return;
     const path = decodeURIComponent(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   };
   for (const match of html.matchAll(/(?:href|src|action|poster)=(?:"([^"]+)"|'([^']+)')/g)) {
     add(match[1] ?? match[2]);
   }
-  // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする
+  // metaのcontent（og:image等）は、自ドメインの絶対URLのときだけ対象にする
+  // （viewport等のURLでないcontentを拾わないため）
+  for (const match of html.matchAll(/content=(?:"([^"]+)"|'([^']+)')/g)) {
+    const url = match[1] ?? match[2];
+    if (url.startsWith(`${OWN_ORIGIN}/`)) add(url);
+  }
+  // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする。
+  // 自ドメインの絶対URLも対象外にする。画像のサイズ違いが書き出しに含まれておらず、
+  // 919件がリンク切れになるため（相対URLのsrcsetは従来どおり調べる）
   for (const match of html.matchAll(/srcset=(?:"([^"]+)"|'([^']+)')/g)) {
     for (const candidate of (match[1] ?? match[2]).split(",")) {
       const url = candidate.trim().split(/\s+/)[0];
-      if (url && !url.startsWith("data:")) add(url);
+      if (url && !url.startsWith("data:")) add(url, { ownDomain: false });
     }
   }
   return links;
@@ -32,8 +63,9 @@ export function extractInternalLinks(html) {
 export function extractCssInternalLinks(css) {
   const links = [];
   for (const match of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)/g)) {
-    const url = (match[1] ?? match[2] ?? match[3]).trim();
-    if (EXTERNAL.test(url)) continue;
+    let url = (match[1] ?? match[2] ?? match[3]).trim();
+    if (url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    else if (EXTERNAL.test(url)) continue;
     const path = decodeURIComponent(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   }
@@ -63,12 +95,17 @@ function main() {
   const pagesDir = "pages";
   let total = 0;
   let missing = 0;
+  let knownMissing = 0;
   for (const filePath of targetFiles(pagesDir)) {
     const text = readFileSync(filePath, "utf8");
     const links = filePath.endsWith(".css") ? extractCssInternalLinks(text) : extractInternalLinks(text);
     for (const link of links) {
       total += 1;
       if (!linkExists(pagesDir, filePath, link)) {
+        if (KNOWN_MISSING.has(link)) {
+          knownMissing += 1;
+          continue;
+        }
         missing += 1;
         console.error(`${filePath}: リンク先がありません: ${link}`);
       }
@@ -78,7 +115,9 @@ function main() {
     console.error(`内部リンク切れが ${missing} 件あります（全${total}件）。`);
     process.exit(1);
   }
-  console.log(`内部リンク切れはありません（${total}件を確認）。`);
+  console.log(
+    `内部リンク切れはありません（${total}件を確認。既知のリンク切れ${knownMissing}件は除外、KNOWN_MISSING参照）。`,
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
