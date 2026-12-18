@@ -2,5 +2,9 @@
   "name": "suku2park-website",
   "version": "1.0.0",
   "private": true,
-  "license": "ISC"
+  "license": "ISC",
+  "scripts": {
+    "check:hidden-unicode": "node scripts/check-hidden-unicode.mjs",
+    "test": "node --test scripts/check-hidden-unicode.test.mjs"
+  }
 }
