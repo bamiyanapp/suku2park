@@ -35,3 +35,7 @@ dev-standardsを取り込んでいる。CI成功後に、PRが自動マージさ
 ## 隠れたUnicode文字の確認
 
 RenovateのDependency Dashboard（#24）で「Hidden Unicode characters」の警告が出ている。追跡ファイルとファイル名を調べるには、`npm run check:hidden-unicode` を実行する（`dev-standards/` submoduleとsymlink先は対象外）。2026-12-18の確認では、対象範囲に該当文字は無かったため、警告が続く場合はRenovateのログで対象ファイルを確認すること。
+
+## 内部リンクの確認
+
+`pages/` のHTMLにある内部リンクが実在するファイルを指しているかは、`npm run check:internal-links` で確認できる。Unicodeの正規化の違い（NFDとNFC）で、見た目は同じでもファイル名と一致せず404になるリンクがあったため、書き出しを更新したときは実行すること。
