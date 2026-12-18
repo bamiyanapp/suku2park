@@ -6,14 +6,23 @@ import { dirname, join, normalize } from "node:path";
 
 const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/;
 
-/** HTMLから内部リンクだけを取り出す */
+/** HTMLから内部リンクだけを取り出す（単一引用符とsrcsetも対象） */
 export function extractInternalLinks(html) {
   const links = [];
-  for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-    const url = match[1];
-    if (EXTERNAL.test(url)) continue;
+  const add = (url) => {
+    if (EXTERNAL.test(url)) return;
     const path = decodeURIComponent(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
+  };
+  for (const match of html.matchAll(/(?:href|src)=(?:"([^"]+)"|'([^']+)')/g)) {
+    add(match[1] ?? match[2]);
+  }
+  // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする
+  for (const match of html.matchAll(/srcset=(?:"([^"]+)"|'([^']+)')/g)) {
+    for (const candidate of (match[1] ?? match[2]).split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (url && !url.startsWith("data:")) add(url);
+    }
   }
   return links;
 }
