@@ -16,6 +16,22 @@ test("内部リンクだけを取り出し、クエリとハッシュを落と�
   assert.deepEqual(extractInternalLinks(html), ["events/index.html", "../wp-content/a b.png"]);
 });
 
+test("単一引用符のhref・srcとsrcsetの内部リンクも取り出す", () => {
+  const html = [
+    "<link href='../wp-content/style.css' rel='stylesheet'>",
+    "<script src='../wp-includes/app.js'></script>",
+    '<img srcset="../wp-content/a-300.png 300w, https://example.com/a-600.png 600w, ../wp-content/a.png 1024w">',
+    "<img srcset='../wp-content/b.png 2x'>",
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), [
+    "../wp-content/style.css",
+    "../wp-includes/app.js",
+    "../wp-content/a-300.png",
+    "../wp-content/a.png",
+    "../wp-content/b.png",
+  ]);
+});
+
 test("実在するファイルとディレクトリのindex.htmlを認め、無いものは認めない", () => {
   const pages = mkdtempSync(join(tmpdir(), "suku2park-"));
   mkdirSync(join(pages, "events"));
