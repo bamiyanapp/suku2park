@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { extractInternalLinks, linkExists } from "./check-internal-links.mjs";
+import { extractCssInternalLinks, extractInternalLinks, linkExists } from "./check-internal-links.mjs";
 
 test("内部リンクだけを取り出し、クエリとハッシュを落とす", () => {
   const html = [
@@ -41,4 +41,24 @@ test("実在するファイルとディレクトリのindex.htmlを認め、無�
   assert.equal(linkExists(pages, htmlPath, "events"), true);
   assert.equal(linkExists(pages, htmlPath, "/events/index.html"), true);
   assert.equal(linkExists(pages, htmlPath, "missing/index.html"), false);
+});
+
+test("formのactionとvideoのposterの内部リンクも取り出す", () => {
+  const html = [
+    '<form action="/companies-organizations/#wpcf7-f44">f</form>',
+    '<form action="https://suku2park.jp/wp-comments-post.php">g</form>',
+    "<video poster='../wp-content/poster.jpg'></video>",
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/companies-organizations/", "../wp-content/poster.jpg"]);
+});
+
+test("CSSのurl()から内部リンクだけを取り出す", () => {
+  const css = [
+    '.a { background: url("../img/a.png"); }',
+    ".b { background: url('../img/b%20c.png?v=1#x'); }",
+    ".c { background: url(https://example.com/c.png); }",
+    ".d { background: url(data:image/png;base64,AAAA); }",
+    ".e { src: url(fonts/e.woff2); }",
+  ].join("\n");
+  assert.deepEqual(extractCssInternalLinks(css), ["../img/a.png", "../img/b c.png", "fonts/e.woff2"]);
 });
