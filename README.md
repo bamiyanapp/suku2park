@@ -38,4 +38,4 @@ RenovateのDependency Dashboard（#24）で「Hidden Unicode characters」の警
 
 ## 内部リンクの確認
 
-`pages/` のHTMLとCSSにある内部リンク（単一引用符のhref・src、srcset、formのaction、videoのposter、CSSのurl()を含む）が実在するファイルを指しているかは、`npm run check:internal-links` で確認できる。Unicodeの正規化の違い（NFDとNFC）で、見た目は同じでもファイル名と一致せず404になるリンクがあったため、書き出しを更新したときは実行すること。
+`pages/` のHTMLとCSSにある内部リンク（単一引用符のhref・src、srcset、formのaction、videoのposter、CSSのurl()、自ドメインの絶対URL、metaのcontentにある自ドメインURLを含む）が実在するファイルを指しているかは、`npm run check:internal-links` で確認できる。Unicodeの正規化の違い（NFDとNFC）で、見た目は同じでもファイル名と一致せず404になるリンクがあったため、書き出しを更新したときは実行すること。
