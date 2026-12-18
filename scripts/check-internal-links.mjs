@@ -1,5 +1,5 @@
 // pages/ のHTMLとCSSにある内部リンク（href・src・action・poster・srcset、CSSのurl()、
-// 自ドメインの絶対URL、metaのcontentにある自ドメインURL）が、
+// HTML内の<style>のurl()、自ドメインの絶対URL、metaのcontentにある自ドメインURL）が、
 // 実在するファイルを指しているか調べる。
 // WordPress書き出し時のUnicode正規化の違い（NFDとNFC）で、見た目は同じでも
 // ファイル名と一致せず404になるリンクがあったため、その再発を防ぐ。
@@ -25,6 +25,10 @@ export const KNOWN_MISSING = new Set([
   "/wp",
   // 記事のフィード。書き出しにそのディレクトリが無い
   "/子どもに大人気！お菓子の公園🍭/feed/",
+  // HTML内の<style>が指すjinテーマのアイコンフォント。書き出しにテーマが含まれていない
+  "/wp-content/themes/jin/font/jin-icons/fonts/jin-icons.ttf",
+  "/wp-content/themes/jin/font/jin-icons/fonts/jin-icons.woff",
+  "/wp-content/themes/jin/font/jin-icons/fonts/jin-icons.svg",
 ]);
 
 /** HTMLから内部リンクだけを取り出す（単一引用符、srcset、formのaction、videoのposterも対象） */
@@ -55,6 +59,10 @@ export function extractInternalLinks(html) {
       const url = candidate.trim().split(/\s+/)[0];
       if (url && !url.startsWith("data:")) add(url, { ownDomain: false });
     }
+  }
+  // HTML内の<style>のurl()（背景画像・フォント等）も、CSSファイルと同じく調べる
+  for (const style of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    links.push(...extractCssInternalLinks(style[1]));
   }
   return links;
 }

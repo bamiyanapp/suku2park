@@ -82,3 +82,13 @@ test("CSSのurl()の自ドメイン絶対URLも取り出す", () => {
   const css = '.a { background: url("https://suku2park.jp/wp-content/a.png"); }';
   assert.deepEqual(extractCssInternalLinks(css), ["/wp-content/a.png"]);
 });
+
+test("HTML内の<style>のurl()も内部リンクとして取り出す", () => {
+  const html = [
+    "<style>.a { background: url('../wp-content/bg.png'); }</style>",
+    '<style type="text/css">@font-face { src: url("https://suku2park.jp/wp-content/font.woff?x=1"); }</style>',
+    "<style>.b { background: url(https://example.com/bg.png); }</style>",
+    '<a href="/events/">a</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/events/", "../wp-content/bg.png", "/wp-content/font.woff"]);
+});
