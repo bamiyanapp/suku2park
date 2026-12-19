@@ -4,7 +4,11 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 
-const HIDDEN = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]/u;
+// タグ文字（U+E0001・U+E0020〜U+E007F）や結合用書式文字など、表示されないのに
+// 文字列の中身を変えられるものも含める。絵文字の異体字セレクタ（U+FE0E・U+FE0F）は
+// 書き出しで実際に使われているため対象にしない。
+const HIDDEN =
+  /[\u00ad\u034f\u061c\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\ufeff\uffa0\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 
 export function findHiddenUnicode(text) {
   const hits = [];
