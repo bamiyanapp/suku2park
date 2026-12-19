@@ -26,3 +26,13 @@ test("タグ文字と表示されない書式文字を検出する", () => {
 test("絵文字の異体字セレクタは検出しない", () => {
   assert.deepEqual(findHiddenUnicode("❤️ ☀️"), []);
 });
+
+test("絵文字用以外の異体字セレクタと特殊な書式制御文字を検出する", () => {
+  const hits = findHiddenUnicode("a\ufe00b\nc\ufff1d\ne\u{1d173}f\ng\u{13430}h");
+  assert.deepEqual(hits, [
+    { line: 1, codePoint: "U+FE00" },
+    { line: 2, codePoint: "U+FFF1" },
+    { line: 3, codePoint: "U+1D173" },
+    { line: 4, codePoint: "U+13430" },
+  ]);
+});
