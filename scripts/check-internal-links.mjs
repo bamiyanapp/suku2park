@@ -68,7 +68,10 @@ export function extractInternalLinks(html) {
   // 自ドメインの絶対URLも対象外にする。画像のサイズ違いが書き出しに含まれておらず、
   // 919件がリンク切れになるため（相対URLのsrcsetは従来どおり調べる）
   for (const match of html.matchAll(/srcset=(?:"([^"]+)"|'([^']+)')/g)) {
-    for (const candidate of (match[1] ?? match[2]).split(",")) {
+    // data: URLはカンマを含むため、カンマで割る前に取り除く
+    // （割った後の後半が、実在しないリンクとして拾われてしまう）
+    const srcset = (match[1] ?? match[2]).replace(/data:[^\s,]+,[^\s]+(?:\s+[\d.]+[wx])?/g, "");
+    for (const candidate of srcset.split(",")) {
       const url = candidate.trim().split(/\s+/)[0];
       if (url && !url.startsWith("data:")) add(url, { ownDomain: false });
     }

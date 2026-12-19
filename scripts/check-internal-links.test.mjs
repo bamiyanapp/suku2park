@@ -110,3 +110,43 @@ test("HTML内の<style>のurl()も内部リンクとして取り出す", () => {
   ].join("\n");
   assert.deepEqual(extractInternalLinks(html), ["/events/", "../wp-content/bg.png", "/wp-content/font.woff"]);
 });
+
+test("mailto・tel・javascript・dataのリンクは内部リンクとして取り出さない", () => {
+  const html = [
+    '<a href="mailto:info@example.com">a</a>',
+    '<a href="tel:09000000000">b</a>',
+    '<a href="javascript:void(0)">c</a>',
+    '<img src="data:image/png;base64,AAAA">',
+    '<a href="/events/">d</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/events/"]);
+});
+
+test("自ドメインのトップページURLはルートとして取り出す", () => {
+  const html = [
+    '<a href="https://suku2park.jp">a</a>',
+    '<a href="https://suku2park.jp/">b</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/", "/"]);
+});
+
+test("srcsetのdata URLと自ドメイン絶対URLは取り出さない", () => {
+  // 自ドメインのsrcsetは、サイズ違いの画像が書き出しに無く大量に
+  // リンク切れになるため対象外（check-internal-links.mjsのコメント参照）
+  const html = [
+    '<img srcset="data:image/png;base64,AAAA 300w, ../wp-content/a.png 600w">',
+    '<img srcset="https://suku2park.jp/wp-content/b.png 300w">',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["../wp-content/a.png"]);
+});
+
+test("index.htmlの無いディレクトリへのリンクは実在しないものとする", () => {
+  const pages = mkdtempSync(join(tmpdir(), "suku2park-"));
+  mkdirSync(join(pages, "events"));
+  mkdirSync(join(pages, "about"));
+  writeFileSync(join(pages, "about", "index.html"), "");
+  const htmlPath = join(pages, "events", "index.html");
+  assert.equal(linkExists(pages, htmlPath, "../about"), true);
+  assert.equal(linkExists(pages, htmlPath, "../events"), false);
+  assert.equal(linkExists(pages, htmlPath, "/about/"), true);
+});
