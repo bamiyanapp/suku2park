@@ -1,4 +1,4 @@
-// pages/ のHTMLとCSSにある内部リンク（href・src・action・poster・srcset、CSSのurl()、
+// pages/ のHTMLとCSSにある内部リンク（href・src・data-src・action・poster・srcset、CSSのurl()、
 // HTML内の<style>のurl()、自ドメインの絶対URL、metaのcontentにある自ドメインURL）が、
 // 実在するファイルを指しているか調べる。
 // WordPress書き出し時のUnicode正規化の違い（NFDとNFC）で、見た目は同じでも
@@ -6,7 +6,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
-const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/;
+// スキームと属性名は大文字小文字を区別しない（HTTPS:// や HREF= も同じ扱い）
+const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/i;
 const OWN_ORIGIN = "https://suku2park.jp";
 
 /**
@@ -48,32 +49,33 @@ export const KNOWN_MISSING = new Set([
 export function extractInternalLinks(html) {
   const links = [];
   const add = (url, { ownDomain = true } = {}) => {
-    // 自ドメインの絶対URLは、内部リンクとして実在を調べる
-    if (ownDomain && url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
-    else if (url === OWN_ORIGIN) url = "/";
+    // 自ドメインの絶対URLは、内部リンクとして実在を調べる（スキーム・ホストの大文字も同じ）
+    if (ownDomain && url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    else if (url.toLowerCase() === OWN_ORIGIN) url = "/";
     else if (EXTERNAL.test(url)) return;
     const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   };
-  for (const match of html.matchAll(/(?:href|src|action|poster)=(?:"([^"]+)"|'([^']+)')/g)) {
+  // data-src（遅延読み込みの実画像）も対象にする。data-href等の別属性は拾わない
+  for (const match of html.matchAll(/(?<![-\w])(?:href|data-src|src|action|poster)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
     add(match[1] ?? match[2]);
   }
   // metaのcontent（og:image等）は、自ドメインの絶対URLのときだけ対象にする
   // （viewport等のURLでないcontentを拾わないため）
-  for (const match of html.matchAll(/content=(?:"([^"]+)"|'([^']+)')/g)) {
+  for (const match of html.matchAll(/(?<![-\w])content\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
     const url = match[1] ?? match[2];
-    if (url.startsWith(`${OWN_ORIGIN}/`)) add(url);
+    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) add(url);
   }
   // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする。
   // 自ドメインの絶対URLも対象外にする。画像のサイズ違いが書き出しに含まれておらず、
   // 919件がリンク切れになるため（相対URLのsrcsetは従来どおり調べる）
-  for (const match of html.matchAll(/srcset=(?:"([^"]+)"|'([^']+)')/g)) {
+  for (const match of html.matchAll(/(?<![-\w])srcset\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
     // data: URLはカンマを含むため、カンマで割る前に取り除く
     // （割った後の後半が、実在しないリンクとして拾われてしまう）
-    const srcset = (match[1] ?? match[2]).replace(/data:[^\s,]+,[^\s]+(?:\s+[\d.]+[wx])?/g, "");
+    const srcset = (match[1] ?? match[2]).replace(/data:[^\s,]+,[^\s]+(?:\s+[\d.]+[wx])?/gi, "");
     for (const candidate of srcset.split(",")) {
       const url = candidate.trim().split(/\s+/)[0];
-      if (url && !url.startsWith("data:")) add(url, { ownDomain: false });
+      if (url && !url.toLowerCase().startsWith("data:")) add(url, { ownDomain: false });
     }
   }
   // HTML内の<style>のurl()（背景画像・フォント等）も、CSSファイルと同じく調べる
@@ -86,9 +88,9 @@ export function extractInternalLinks(html) {
 /** CSSのurl()から内部リンクだけを取り出す（引用符なし・単一・二重引用符に対応） */
 export function extractCssInternalLinks(css) {
   const links = [];
-  for (const match of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)/g)) {
+  for (const match of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)/gi)) {
     let url = (match[1] ?? match[2] ?? match[3]).trim();
-    if (url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
     else if (EXTERNAL.test(url)) continue;
     const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
