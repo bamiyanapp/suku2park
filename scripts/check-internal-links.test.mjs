@@ -150,3 +150,29 @@ test("index.htmlの無いディレクトリへのリンクは実在しないも�
   assert.equal(linkExists(pages, htmlPath, "../events"), false);
   assert.equal(linkExists(pages, htmlPath, "/about/"), true);
 });
+
+test("大文字の属性名・=前後の空白・大文字スキームでも取り出し、data-hrefは拾わない", () => {
+  const html = [
+    '<A HREF = "/events/">a</A>',
+    "<IMG SRC= '../wp-content/a.png'>",
+    '<img data-src="https://suku2park.jp/wp-content/lazy.png">',
+    '<div data-href="/not-a-link/"></div>',
+    '<a href="HTTPS://example.com/">b</a>',
+    '<a href="MAILTO:info@example.com">c</a>',
+    '<a href="HTTPS://SUKU2PARK.JP/events/">d</a>',
+    '<meta property="og:image" CONTENT = "HTTPS://suku2park.jp/wp-content/og.png">',
+    '<img SRCSET = "../wp-content/b-300.png 300w">',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), [
+    "/events/",
+    "../wp-content/a.png",
+    "/wp-content/lazy.png",
+    "/events/",
+    "/wp-content/og.png",
+    "../wp-content/b-300.png",
+  ]);
+  assert.deepEqual(
+    extractCssInternalLinks(".a { background: URL(HTTPS://suku2park.jp/wp-content/a.png); }"),
+    ["/wp-content/a.png"],
+  );
+});
