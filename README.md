@@ -32,6 +32,14 @@ dev-standardsを取り込んでいる。CI成功後に、PRが自動マージさ
 - 変更はIssueに基づきPRで出す（`CLAUDE.md`参照）。`main`への直接pushはしない。
 - 公開内容の確認は、デプロイ後に公開URLで行う。リンク切れや表示崩れは、対象ページのURLを添えてIssueへ記録すること。
 
+## ローカル確認
+
+PRを出す前に、次の3つを実行する。いずれもネットワーク接続は不要である。
+
+- `npm test`: `scripts/` の検査スクリプト自体の単体テスト（隠れたUnicode文字と内部リンクの判定）を実行する。
+- `npm run check:hidden-unicode`: 追跡ファイルとファイル名に、目に見えない書式文字が混ざっていないかを確認する（次節）。
+- `npm run check:internal-links`: `pages/` の内部リンクが実在するファイルを指しているかを確認する（次々節）。既知のリンク切れは `scripts/check-internal-links.mjs` の `KNOWN_MISSING` で除外されており、件数は実行結果に表示される。除外を増やす場合は、WordPress側の書き出し更新で直るものかを確認してから追加すること。
+
 ## 隠れたUnicode文字の確認
 
 RenovateのDependency Dashboard（#24）で「Hidden Unicode characters」の警告が出ている。追跡ファイルとファイル名を調べるには、`npm run check:hidden-unicode` を実行する（`dev-standards/` submoduleとsymlink先は対象外）。2026-12-18の確認では、対象範囲に該当文字は無かったため、警告が続く場合はRenovateのログで対象ファイルを確認すること。
