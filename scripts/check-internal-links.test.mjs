@@ -83,6 +83,24 @@ test("CSSのurl()の自ドメイン絶対URLも取り出す", () => {
   assert.deepEqual(extractCssInternalLinks(css), ["/wp-content/a.png"]);
 });
 
+test("不正なパーセント符号化のリンクでも例外にならず、そのまま取り出す", () => {
+  const html = [
+    '<img src="../wp-content/100%.png">',
+    '<a href="/events/%E3%81">a</a>',
+    '<img srcset="../wp-content/50%.png 300w">',
+    "<style>.a { background: url('../wp-content/100%.png'); }</style>",
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), [
+    "../wp-content/100%.png",
+    "/events/%E3%81",
+    "../wp-content/50%.png",
+    "../wp-content/100%.png",
+  ]);
+  assert.deepEqual(extractCssInternalLinks(".a { background: url(fonts/100%.woff2); }"), [
+    "fonts/100%.woff2",
+  ]);
+});
+
 test("HTML内の<style>のurl()も内部リンクとして取り出す", () => {
   const html = [
     "<style>.a { background: url('../wp-content/bg.png'); }</style>",
