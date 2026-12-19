@@ -10,6 +10,19 @@ const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/;
 const OWN_ORIGIN = "https://suku2park.jp";
 
 /**
+ * パーセント符号化をほどく。書き出しに「100%.png」のような不正な符号化が
+ * 混ざっていても、検査全体が例外で止まらないよう、そのままの文字列を返す
+ * （実在しないパスとして、リンク切れ側で報告される）。
+ */
+function decodePath(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
  * 書き出しに無く、リンク切れとして既知のもの。直すにはWordPress側の書き出し更新が要るため、
  * ここに理由付きで置き、新しいリンク切れだけを失敗にする。書き出しを更新したら見直すこと。
  */
@@ -39,7 +52,7 @@ export function extractInternalLinks(html) {
     if (ownDomain && url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
     else if (url === OWN_ORIGIN) url = "/";
     else if (EXTERNAL.test(url)) return;
-    const path = decodeURIComponent(url.split("#")[0].split("?")[0]);
+    const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   };
   for (const match of html.matchAll(/(?:href|src|action|poster)=(?:"([^"]+)"|'([^']+)')/g)) {
@@ -74,7 +87,7 @@ export function extractCssInternalLinks(css) {
     let url = (match[1] ?? match[2] ?? match[3]).trim();
     if (url.startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
     else if (EXTERNAL.test(url)) continue;
-    const path = decodeURIComponent(url.split("#")[0].split("?")[0]);
+    const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   }
   return links;
