@@ -176,3 +176,16 @@ test("大文字の属性名・=前後の空白・大文字スキームでも取�
     ["/wp-content/a.png"],
   );
 });
+
+test("style属性のurl()と@importの文字列も内部リンクとして取り出す", () => {
+  const html = [
+    '<div style="background-image: url(\'../wp-content/bg.png\')"></div>',
+    "<div data-style=\"background: url('../wp-content/not-a-link.png')\"></div>",
+    '<div style="background: url(https://example.com/bg.png)"></div>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["../wp-content/bg.png"]);
+  assert.deepEqual(
+    extractCssInternalLinks('@import "theme.css";\n@import url("print.css");\n@import "https://example.com/x.css";'),
+    ["theme.css", "print.css"],
+  );
+});
