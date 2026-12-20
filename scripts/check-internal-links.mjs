@@ -8,7 +8,18 @@ import { dirname, join, normalize } from "node:path";
 
 // スキームと属性名は大文字小文字を区別しない（HTTPS:// や HREF= も同じ扱い）
 const EXTERNAL = /^(?:https?:)?\/\/|^(?:mailto|tel|data|javascript):|^#/i;
-const OWN_ORIGIN = "https://suku2park.jp";
+// 自ドメインの絶対URLは、https・http・プロトコル相対（//）のどの書き方でも内部リンクとして調べる
+const OWN_ORIGINS = ["https://suku2park.jp", "http://suku2park.jp", "//suku2park.jp"];
+
+/** 自ドメインの絶対URLならパス部分を、そうでなければ null を返す（似た別ドメインは対象外） */
+function ownOriginPath(url) {
+  const lower = url.toLowerCase();
+  for (const origin of OWN_ORIGINS) {
+    if (lower === origin) return "/";
+    if (lower.startsWith(`${origin}/`)) return url.slice(origin.length);
+  }
+  return null;
+}
 
 /**
  * パーセント符号化をほどく。書き出しに「100%.png」のような不正な符号化が
@@ -50,8 +61,8 @@ export function extractInternalLinks(html) {
   const links = [];
   const add = (url, { ownDomain = true } = {}) => {
     // 自ドメインの絶対URLは、内部リンクとして実在を調べる（スキーム・ホストの大文字も同じ）
-    if (ownDomain && url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
-    else if (url.toLowerCase() === OWN_ORIGIN) url = "/";
+    const ownPath = ownDomain ? ownOriginPath(url) : null;
+    if (ownPath !== null) url = ownPath;
     else if (EXTERNAL.test(url)) return;
     const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
@@ -64,7 +75,7 @@ export function extractInternalLinks(html) {
   // （viewport等のURLでないcontentを拾わないため）
   for (const match of html.matchAll(/(?<![-\w])content\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
     const url = match[1] ?? match[2];
-    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) add(url);
+    if (ownOriginPath(url) !== null) add(url);
   }
   // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする。
   // 自ドメインの絶対URLも対象外にする。画像のサイズ違いが書き出しに含まれておらず、
@@ -95,14 +106,16 @@ export function extractCssInternalLinks(css) {
   // @import "foo.css" の形（url()の形は下の抽出で拾う）
   for (const match of css.matchAll(/@import\s+(?:"([^"]+)"|'([^']+)')/gi)) {
     let url = (match[1] ?? match[2]).trim();
-    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    const ownPath = ownOriginPath(url);
+    if (ownPath !== null) url = ownPath;
     else if (EXTERNAL.test(url)) continue;
     const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
   }
   for (const match of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)/gi)) {
     let url = (match[1] ?? match[2] ?? match[3]).trim();
-    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    const ownPath = ownOriginPath(url);
+    if (ownPath !== null) url = ownPath;
     else if (EXTERNAL.test(url)) continue;
     const path = decodePath(url.split("#")[0].split("?")[0]);
     if (path) links.push(path);
