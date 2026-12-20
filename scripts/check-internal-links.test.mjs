@@ -189,3 +189,20 @@ test("style属性のurl()と@importの文字列も内部リンクとして取り
     ["theme.css", "print.css"],
   );
 });
+
+test("自ドメインのhttp・プロトコル相対URLも内部リンクとして取り出す", () => {
+  const html = [
+    '<a href="http://suku2park.jp/events/">a</a>',
+    '<a href="//suku2park.jp/contact/">b</a>',
+    '<a href="//SUKU2PARK.JP/">c</a>',
+    '<meta property="og:image" content="//suku2park.jp/og.png">',
+    // 似た別ドメインは外部として対象外
+    '<a href="https://suku2park.jp.example.com/x">d</a>',
+    '<a href="//suku2park.jp.example.com/x">e</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html).sort(), ["/", "/contact/", "/events/", "/og.png"]);
+  assert.deepEqual(extractCssInternalLinks('@import "//suku2park.jp/a.css"; .x{background:url(http://suku2park.jp/b.png)}').sort(), [
+    "/a.css",
+    "/b.png",
+  ]);
+});
