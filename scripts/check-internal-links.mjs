@@ -82,12 +82,24 @@ export function extractInternalLinks(html) {
   for (const style of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
     links.push(...extractCssInternalLinks(style[1]));
   }
+  // style属性のurl()（インラインの背景画像等）も調べる。data-style等の別属性は拾わない
+  for (const match of html.matchAll(/(?<![-\w])style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    links.push(...extractCssInternalLinks(match[1] ?? match[2]));
+  }
   return links;
 }
 
-/** CSSのurl()から内部リンクだけを取り出す（引用符なし・単一・二重引用符に対応） */
+/** CSSのurl()と@importの文字列から内部リンクだけを取り出す（引用符なし・単一・二重引用符に対応） */
 export function extractCssInternalLinks(css) {
   const links = [];
+  // @import "foo.css" の形（url()の形は下の抽出で拾う）
+  for (const match of css.matchAll(/@import\s+(?:"([^"]+)"|'([^']+)')/gi)) {
+    let url = (match[1] ?? match[2]).trim();
+    if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
+    else if (EXTERNAL.test(url)) continue;
+    const path = decodePath(url.split("#")[0].split("?")[0]);
+    if (path) links.push(path);
+  }
   for (const match of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)]+?))\s*\)/gi)) {
     let url = (match[1] ?? match[2] ?? match[3]).trim();
     if (url.toLowerCase().startsWith(`${OWN_ORIGIN}/`)) url = url.slice(OWN_ORIGIN.length);
