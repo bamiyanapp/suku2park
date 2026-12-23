@@ -23,6 +23,14 @@ test("タグ文字と表示されない書式文字を検出する", () => {
   ]);
 });
 
+test("ハングルの埋め字を検出する", () => {
+  const hits = findHiddenUnicode("a\u115fb\nc\u1160d");
+  assert.deepEqual(hits, [
+    { line: 1, codePoint: "U+115F" },
+    { line: 2, codePoint: "U+1160" },
+  ]);
+});
+
 test("絵文字の異体字セレクタは検出しない", () => {
   assert.deepEqual(findHiddenUnicode("❤️ ☀️"), []);
 });
