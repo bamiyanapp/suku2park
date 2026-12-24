@@ -16,6 +16,8 @@ function ownOriginPath(url) {
   const lower = url.toLowerCase();
   for (const origin of OWN_ORIGINS) {
     if (lower === origin) return "/";
+    // トップページへクエリ・ハッシュだけが付いた形もルートとして調べる
+    if (lower.startsWith(`${origin}?`) || lower.startsWith(`${origin}#`)) return "/";
     if (lower.startsWith(`${origin}/`)) return url.slice(origin.length);
   }
   return null;
@@ -59,7 +61,9 @@ export const KNOWN_MISSING = new Set([
 /** HTMLから内部リンクだけを取り出す（単一引用符、srcset、formのaction、videoのposterも対象） */
 export function extractInternalLinks(html) {
   const links = [];
-  const add = (url, { ownDomain = true } = {}) => {
+  const add = (rawUrl, { ownDomain = true } = {}) => {
+    // ブラウザは属性値の前後の空白を取り除いて解釈するため、検査でも同じにそろえる
+    let url = rawUrl.trim();
     // 自ドメインの絶対URLは、内部リンクとして実在を調べる（スキーム・ホストの大文字も同じ）
     const ownPath = ownDomain ? ownOriginPath(url) : null;
     if (ownPath !== null) url = ownPath;
@@ -74,7 +78,7 @@ export function extractInternalLinks(html) {
   // metaのcontent（og:image等）は、自ドメインの絶対URLのときだけ対象にする
   // （viewport等のURLでないcontentを拾わないため）
   for (const match of html.matchAll(/(?<![-\w])content\s*=\s*(?:"([^"]+)"|'([^']+)')/gi)) {
-    const url = match[1] ?? match[2];
+    const url = (match[1] ?? match[2]).trim();
     if (ownOriginPath(url) !== null) add(url);
   }
   // srcsetは「URL 幅w, URL 幅w」の並び。data: URLはカンマを含むため対象外にする。

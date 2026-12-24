@@ -206,3 +206,16 @@ test("自ドメインのhttp・プロトコル相対URLも内部リンクとし�
     "/b.png",
   ]);
 });
+
+test("自ドメインのトップページにクエリ・ハッシュが付いた形と前後空白も取り出す", () => {
+  const html = [
+    '<a href="https://suku2park.jp?from=top">a</a>',
+    '<a href="//suku2park.jp#top">b</a>',
+    '<a href="  /events/  ">c</a>',
+    '<meta property="og:url" content=" https://suku2park.jp?x=1 ">',
+    // 似た別ドメインにクエリが付いても対象外
+    '<a href="https://suku2park.jp.example.com?x=1">d</a>',
+  ].join("\n");
+  assert.deepEqual(extractInternalLinks(html), ["/", "/", "/events/", "/"]);
+  assert.deepEqual(extractCssInternalLinks('.a{background:url("https://suku2park.jp?x=1")}'), ["/"]);
+});
