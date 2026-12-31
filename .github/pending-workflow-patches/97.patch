@@ -1,0 +1,173 @@
+diff --git a/.github/ISSUE_TEMPLATE/auto-pickup.md b/.github/ISSUE_TEMPLATE/auto-pickup.md
+new file mode 100644
+index 0000000..3fccca6
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/auto-pickup.md
+@@ -0,0 +1,44 @@
++---
++name: 自動着手向けのイシュー
++about: ラベル ready-for-auto を付けて、Claudeに着手させるイシューの型
++---
++
++## 経緯
++
++<!-- なぜ要るのか。困っていること、関係するイシューやPRの番号を書く -->
++
++## やること
++
++<!-- 変えるファイルや画面と、変えたあとの姿を書く。決まっている仕様も、ここに書く -->
++
++-
++
++## 完了条件
++
++<!-- 満たしたかどうかを、はい・いいえで答えられる文にする -->
++
++- [ ]
++- [ ] CIが成功する
++
++## 調べる範囲
++
++<!-- 読むファイルやフォルダを書く。絞るほど、早く終わる -->
++
++-
++
++## 変更しないもの
++
++<!-- 触ってはいけないファイル、変えてはいけない動きを書く。無ければ「なし」と書く -->
++
++-
++
++## 使ってよい道具
++
++<!-- 使ってよいライブラリやコマンドを書く。無ければ、下の1行を残す -->
++
++- 今あるものだけを使う。新しいライブラリは、足さない
++
++## 不明点の扱い
++
++- 不明点は、妥当な仕様を決めて進め、決めた内容をPRの本文に書く
++- ただし、見た目・文言・費用・既存の挙動の変更は、決めずに、質問をこのイシューに書いて止まる
+diff --git a/.github/workflows/claude-pickup.yml b/.github/workflows/claude-pickup.yml
+new file mode 100644
+index 0000000..0d5acab
+--- /dev/null
++++ b/.github/workflows/claude-pickup.yml
+@@ -0,0 +1,26 @@
++# ラベル ready-for-auto を付けたイシューへ、Claudeが自動で着手し、PRまで作る(#228)。
++# 条件と上限は共通版が見る。詳細は dev-standards/docs/claude-auto-pickup.md
++name: Claude Pickup
++
++on:
++  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が管理者に絞る
++    types: [labeled]
++
++permissions:
++  contents: write
++  pull-requests: write
++  issues: write
++  id-token: write
++  actions: write
++
++jobs:
++  pickup:
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.277.0
++    with:
++      model: claude-sonnet-5-6
++      node_version: "22"
++      setup_command: git submodule update --init dev-standards && npm ci
++      check_tools: Bash(npm test:*),Bash(npm run check:internal-links:*),Bash(npm run check:hidden-unicode:*)
++    secrets:
++      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
++      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+diff --git a/.github/workflows/claude-pr-watch.yml b/.github/workflows/claude-pr-watch.yml
+new file mode 100644
+index 0000000..79857c1
+--- /dev/null
++++ b/.github/workflows/claude-pr-watch.yml
+@@ -0,0 +1,29 @@
++# 自動着手のPR(claude/issue-*)を、CIが成功するまで見届け、失敗したら直す(#228)
++name: Claude PR Watch
++
++on:
++  workflow_run: # zizmor: ignore[dangerous-triggers] 同じリポジトリのPRだけを対象にする(下の if と共通版)
++    workflows: ["CI", "CodeQL"]
++    types: [completed]
++
++permissions:
++  contents: write
++  pull-requests: write
++  issues: write
++  actions: read
++  checks: read
++  id-token: write
++
++jobs:
++  watch:
++    if: github.event.workflow_run.head_repository.full_name == github.repository
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.277.0
++    with:
++      model: claude-sonnet-5-6
++      self_ref: v2.277.0
++      node_version: "22"
++      setup_command: git submodule update --init dev-standards && npm ci
++      check_tools: Bash(npm test:*),Bash(npm run check:internal-links:*),Bash(npm run check:hidden-unicode:*)
++    secrets:
++      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
++      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+diff --git a/.github/workflows/claude-repick.yml b/.github/workflows/claude-repick.yml
+new file mode 100644
+index 0000000..baeff5f
+--- /dev/null
++++ b/.github/workflows/claude-repick.yml
+@@ -0,0 +1,16 @@
++# 待機したイシューを拾い直す(#228)。BOT_TOKEN が無いときは、何もしない
++name: Claude Repick
++
++on:
++  schedule:
++    - cron: "17 0-12 * * *"
++  workflow_dispatch:
++
++permissions:
++  issues: read
++
++jobs:
++  repick:
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.277.0
++    secrets:
++      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+diff --git a/.github/workflows/claude.yml b/.github/workflows/claude.yml
+new file mode 100644
+index 0000000..19beeb2
+--- /dev/null
++++ b/.github/workflows/claude.yml
+@@ -0,0 +1,28 @@
++# コメントの先頭の @claude に応答・実装する(#228)。起動できる人は、共通版が絞る
++name: Claude
++
++on:
++  issue_comment: # zizmor: ignore[dangerous-triggers] 起動できる人を共通版が絞る
++    types: [created]
++  pull_request_review_comment:
++    types: [created]
++  pull_request_review:
++    types: [submitted]
++
++permissions:
++  contents: write
++  pull-requests: write
++  issues: write
++  id-token: write
++  actions: read
++
++jobs:
++  claude:
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude.yml@v2.277.0
++    with:
++      node_version: "22"
++      setup_command: git submodule update --init dev-standards && npm ci
++      check_tools: Bash(npm test:*),Bash(npm run check:internal-links:*),Bash(npm run check:hidden-unicode:*)
++    secrets:
++      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
++      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
